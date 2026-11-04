@@ -1,5 +1,7 @@
 package hu.unideb.inf.logbook.config;
 
+import hu.unideb.inf.logbook.dao.ServiceRecordDao;
+import hu.unideb.inf.logbook.dao.VehicleDao;
 import org.jdbi.v3.core.Jdbi;
 import org.jdbi.v3.sqlobject.SqlObjectPlugin;
 import org.springframework.context.annotation.Bean;
@@ -15,5 +17,17 @@ public class JdbiConfig {
         Jdbi jdbi = Jdbi.create(dataSource);
         jdbi.installPlugin(new SqlObjectPlugin());
         return jdbi;
+    }
+
+    // onDemand: each method call opens a connection from the pool and closes it afterwards
+
+    @Bean
+    public VehicleDao vehicleDao(Jdbi jdbi) {
+        return jdbi.onDemand(VehicleDao.class);
+    }
+
+    @Bean
+    public ServiceRecordDao serviceRecordDao(Jdbi jdbi) {
+        return jdbi.onDemand(ServiceRecordDao.class);
     }
 }
