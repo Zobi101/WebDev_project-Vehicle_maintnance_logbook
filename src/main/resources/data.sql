@@ -16,7 +16,7 @@ MERGE INTO vehicles (license_plate, brand, model, year_of_manufacture) KEY(licen
     ('VWZ-678', 'Mercedes-Benz', 'Sprinter', 2020),
     ('LMN-901', 'BMW', '320d', 2023);
 
--- Service records have no natural unique key, so they are inserted if a table doesn't already exist
+-- Service records have no natural unique key, so they are inserted if a table is empty
 INSERT INTO service_records (vehicle_license_plate, description, cost, status, service_date)
 SELECT * FROM (VALUES
     ('ABC-123', 'Oil and filter replacement', 85.00, 'COMPLETED', DATE '2026-03-15'),

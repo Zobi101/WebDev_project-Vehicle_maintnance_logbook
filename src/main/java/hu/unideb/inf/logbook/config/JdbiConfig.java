@@ -6,15 +6,18 @@ import org.jdbi.v3.core.Jdbi;
 import org.jdbi.v3.sqlobject.SqlObjectPlugin;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 
 import javax.sql.DataSource;
 
 @Configuration
 public class JdbiConfig {
 
+    // The proxy makes JDBI use the connection of the current Spring transaction (@Transactional),
+    // so multiple DAO calls in one service method commit or roll back together.
     @Bean
     public Jdbi jdbi(DataSource dataSource) {
-        Jdbi jdbi = Jdbi.create(dataSource);
+        Jdbi jdbi = Jdbi.create(new TransactionAwareDataSourceProxy(dataSource));
         jdbi.installPlugin(new SqlObjectPlugin());
         return jdbi;
     }
