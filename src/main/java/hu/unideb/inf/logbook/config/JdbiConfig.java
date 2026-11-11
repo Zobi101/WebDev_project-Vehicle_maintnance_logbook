@@ -1,6 +1,7 @@
 package hu.unideb.inf.logbook.config;
 
 import hu.unideb.inf.logbook.dao.ServiceRecordDao;
+import hu.unideb.inf.logbook.dao.UserDao;
 import hu.unideb.inf.logbook.dao.VehicleDao;
 import org.jdbi.v3.core.Jdbi;
 import org.jdbi.v3.sqlobject.SqlObjectPlugin;
@@ -32,5 +33,10 @@ public class JdbiConfig {
     @Bean
     public ServiceRecordDao serviceRecordDao(Jdbi jdbi) {
         return jdbi.onDemand(ServiceRecordDao.class);
+    }
+
+    @Bean
+    public UserDao userDao(Jdbi jdbi) {
+        return jdbi.onDemand(UserDao.class);
     }
 }

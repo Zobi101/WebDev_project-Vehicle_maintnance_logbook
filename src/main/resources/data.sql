@@ -1,8 +1,10 @@
 -- This script runs on every startup, so each statement must be re-runnable.
 
+-- Passwords are BCrypt hashes
+-- Demo logins: admin / admin123 and user / user123
 MERGE INTO users (username, password, role) KEY(username) VALUES
-    ('admin', 'admin123', 'ROLE_ADMIN'),
-    ('user', 'user123', 'ROLE_USER');
+    ('admin', '$2a$10$nc6jViDSs7EsT7WPNmgYBupRddSqn7JEiUdmhIwvCtN2NPPvozGui', 'ROLE_ADMIN'),
+    ('user', '$2a$10$K04xe9FUIlQvWydio5KdFOH6awHrnfPorjtAD8End0gf18nI.1KQS', 'ROLE_USER');
 
 MERGE INTO vehicles (license_plate, brand, model, year_of_manufacture) KEY(license_plate) VALUES
     ('ABC-123', 'Toyota', 'Corolla', 2018),
