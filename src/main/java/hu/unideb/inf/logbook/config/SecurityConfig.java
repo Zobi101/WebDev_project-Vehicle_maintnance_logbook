@@ -50,7 +50,7 @@ public class SecurityConfig {
                 // The H2 console is built from frames on the same origin
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/index.html", "/app.js", "/error").permitAll()
+                        .requestMatchers("/", "/index.html", "/app.js", "/style.css", "/error").permitAll()
                         .requestMatchers("/h2-console/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/**").hasAnyRole("USER", "ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/service-records/*/status").hasAnyRole("USER", "ADMIN")

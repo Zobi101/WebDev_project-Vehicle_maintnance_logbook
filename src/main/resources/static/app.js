@@ -139,7 +139,7 @@ function showApp() {
     $('login-view').hidden = true;
     $('app').hidden = false;
     $('current-username').textContent = currentUser.username;
-    $('current-role').textContent = isAdmin() ? 'admin' : 'user';
+    $('current-role').textContent = isAdmin() ? 'Admin' : 'User';
     // Hiding buttons is only a convenience: the server enforces every rule anyway
     document.querySelectorAll('.admin-only').forEach((el) => {
         el.hidden = !isAdmin();
@@ -203,6 +203,17 @@ async function renderRoute() {
         return;
     }
     const { parts, params } = parseRoute();
+
+    // Highlight the current section in the top navigation (a vehicle's page belongs to "Vehicles")
+    const section = parts[0] === 'records' ? 'records' : 'vehicles';
+    document.querySelectorAll('.nav a').forEach((a) => {
+        if (a.dataset.nav === section) {
+            a.setAttribute('aria-current', 'page');
+        } else {
+            a.removeAttribute('aria-current');
+        }
+    });
+
     try {
         if (parts[0] === 'vehicles' && parts[1]) {
             showView('vehicle-detail-view');
@@ -227,29 +238,45 @@ function refresh() {
 
 // Small DOM helpers. Data from the API is  set with textContent
 
-function cell(content) {
+function cell(content, className) {
     const td = document.createElement('td');
     if (content instanceof Node) {
         td.append(content);
     } else {
         td.textContent = content ?? '';
     }
+    if (className) {
+        td.className = className;
+    }
     return td;
 }
 
-function button(label, onClick) {
+// variant: '' for a normal button, or 'btn-danger' for destructive actions (see style.css)
+function button(label, onClick, variant = '') {
     const b = document.createElement('button');
     b.type = 'button';
+    b.className = `btn btn-sm ${variant}`.trim();
     b.textContent = label;
     b.addEventListener('click', onClick);
     return b;
 }
 
-function link(label, href) {
+function link(label, href, className) {
     const a = document.createElement('a');
     a.href = href;
     a.textContent = label;
+    if (className) {
+        a.className = className;
+    }
     return a;
+}
+
+// Wraps row buttons so they sit in one line with even spacing
+function actionGroup(...children) {
+    const div = document.createElement('div');
+    div.className = 'row-actions';
+    div.append(...children);
+    return div;
 }
 
 function vehicleHref(plate) {
@@ -262,7 +289,7 @@ function formatCost(cost) {
 
 function emptyRow(tbody, columns, text) {
     const tr = document.createElement('tr');
-    const td = cell(text);
+    const td = cell(text, 'empty');
     td.colSpan = columns;
     tr.append(td);
     tbody.append(tr);
@@ -282,20 +309,21 @@ async function renderVehicles() {
     }
 
     for (const v of vehicles) {
-        const actions = document.createElement('span');
-        actions.append(link('History', vehicleHref(v.licensePlate)));
+        const actions = actionGroup(link('History', vehicleHref(v.licensePlate), 'btn btn-sm'));
         if (isAdmin()) {
-            actions.append(' ', button('Edit', () => openVehicleDialog(v)));
-            actions.append(' ', button('Delete', () => deleteVehicle(v.licensePlate)));
+            actions.append(
+                button('Edit', () => openVehicleDialog(v)),
+                button('Delete', () => deleteVehicle(v.licensePlate), 'btn-danger'),
+            );
         }
 
         const tr = document.createElement('tr');
         tr.append(
-            cell(link(v.licensePlate, vehicleHref(v.licensePlate))),
+            cell(link(v.licensePlate, vehicleHref(v.licensePlate)), 'plate'),
             cell(v.brand),
             cell(v.model),
-            cell(String(v.yearOfManufacture)),
-            cell(actions),
+            cell(String(v.yearOfManufacture), 'num'),
+            cell(actions, 'actions'),
         );
         tbody.append(tr);
     }
@@ -408,18 +436,20 @@ function renderRecordRows(tbody, records, { showVehicle }) {
 
     for (const r of records) {
         const tr = document.createElement('tr');
-        tr.append(cell(r.serviceDate));
+        tr.append(cell(r.serviceDate, 'date'));
         if (showVehicle) {
-            tr.append(cell(link(r.vehicleLicensePlate, vehicleHref(r.vehicleLicensePlate))));
+            tr.append(cell(link(r.vehicleLicensePlate, vehicleHref(r.vehicleLicensePlate)), 'plate'));
         }
-        tr.append(cell(r.description), cell(formatCost(r.cost)), cell(statusSelect(r)));
+        tr.append(cell(r.description, 'desc'), cell(formatCost(r.cost), 'num'), cell(statusSelect(r)));
 
-        const actions = document.createElement('span');
+        const actions = actionGroup();
         if (isAdmin()) {
-            actions.append(button('Edit', () => openRecordDialog(r)));
-            actions.append(' ', button('Delete', () => deleteRecord(r)));
+            actions.append(
+                button('Edit', () => openRecordDialog(r)),
+                button('Delete', () => deleteRecord(r), 'btn-danger'),
+            );
         }
-        tr.append(cell(actions));
+        tr.append(cell(actions, 'actions'));
         tbody.append(tr);
     }
 }
@@ -428,12 +458,15 @@ function renderRecordRows(tbody, records, { showVehicle }) {
 // the select goes back to the old value and the reason is shown.
 function statusSelect(record) {
     const select = document.createElement('select');
+    select.className = 'status-select';
     select.setAttribute('aria-label', `Status of record ${record.id}`);
     for (const [value, label] of Object.entries(STATUS_LABELS)) {
         select.append(new Option(label, value, false, value === record.status));
     }
 
+    // data-status picks the colour in style.css; it only changes once the server has accepted the value
     let current = record.status;
+    select.dataset.status = current;
     select.addEventListener('change', async () => {
         const wanted = select.value;
         select.disabled = true;
@@ -441,6 +474,7 @@ function statusSelect(record) {
             await api('PATCH', `/api/service-records/${record.id}/status`, { status: wanted });
             current = wanted;
             record.status = wanted;
+            select.dataset.status = wanted;
             showMessage(`Status changed to ${STATUS_LABELS[wanted]}.`);
             // On the filtered list the record may no longer belong there
             if (parseRoute().parts[0] === 'records' && $('status-filter').value) {
@@ -544,14 +578,17 @@ function clearFormErrors(form) {
     form.querySelectorAll('.field-error, .form-error').forEach((el) => {
         el.textContent = '';
     });
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
 }
 
+// aria-invalid marks the input red (style.css) and tells screen readers the field is wrong
 function showFormErrors(form, error) {
     let placed = false;
     for (const [field, message] of Object.entries(error.fieldErrors || {})) {
         const el = form.querySelector(`.field-error[data-field="${field}"]`);
         if (el) {
             el.textContent = message;
+            form.elements[field]?.setAttribute('aria-invalid', 'true');
             placed = true;
         }
     }
