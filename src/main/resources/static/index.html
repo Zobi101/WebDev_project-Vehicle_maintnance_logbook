@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fleet Logbook</title>
+    <script src="app.js" defer></script>
+</head>
+<body>
+
+<!-- Login: the only view shown while nobody is logged in -->
+<section id="login-view" hidden>
+    <h1>Fleet Logbook</h1>
+    <form id="login-form">
+        <h2>Log in</h2>
+        <p>
+            <label for="login-username">Username</label><br>
+            <input id="login-username" name="username" autocomplete="username" required>
+        </p>
+        <p>
+            <label for="login-password">Password</label><br>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </p>
+        <p id="login-error" role="alert"></p>
+        <button type="submit">Log in</button>
+    </form>
+</section>
+
+<!-- Everything below is only shown after login -->
+<div id="app" hidden>
+    <header>
+        <h1>Fleet Logbook</h1>
+        <nav>
+            <a href="#/vehicles">Vehicles</a> |
+            <a href="#/records">Service records</a>
+        </nav>
+        <p>
+            Logged in as <strong id="current-username"></strong> (<span id="current-role"></span>)
+            <button type="button" id="logout-button">Log out</button>
+        </p>
+        <p id="message" role="status"></p>
+        <hr>
+    </header>
+
+    <main>
+        <!-- All vehicles -->
+        <section id="vehicles-view" hidden>
+            <h2>Vehicles</h2>
+            <p><button type="button" id="add-vehicle-button" class="admin-only">Add vehicle</button></p>
+            <table>
+                <thead>
+                <tr>
+                    <th>License plate</th>
+                    <th>Brand</th>
+                    <th>Model</th>
+                    <th>Year</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="vehicles-body"></tbody>
+            </table>
+        </section>
+
+        <!-- One vehicle and its service history -->
+        <section id="vehicle-detail-view" hidden>
+            <p><a href="#/vehicles">&larr; Back to vehicles</a></p>
+            <h2 id="detail-title"></h2>
+            <dl>
+                <dt>Brand</dt>
+                <dd id="detail-brand"></dd>
+                <dt>Model</dt>
+                <dd id="detail-model"></dd>
+                <dt>Year of manufacture</dt>
+                <dd id="detail-year"></dd>
+            </dl>
+            <p class="admin-only">
+                <button type="button" id="detail-edit-button">Edit vehicle</button>
+                <button type="button" id="detail-delete-button">Delete vehicle</button>
+            </p>
+            <h3>Service history</h3>
+            <p><button type="button" id="detail-add-record-button" class="admin-only">Add service record</button></p>
+            <table>
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Cost</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="detail-records-body"></tbody>
+            </table>
+        </section>
+
+        <!-- All service records -->
+        <section id="records-view" hidden>
+            <h2>Service records</h2>
+            <p>
+                <label for="status-filter">Status</label>
+                <select id="status-filter">
+                    <option value="">All</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="IN_PROGRESS">In progress</option>
+                    <option value="COMPLETED">Completed</option>
+                </select>
+                <button type="button" id="add-record-button" class="admin-only">Add service record</button>
+            </p>
+            <table>
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Vehicle</th>
+                    <th>Description</th>
+                    <th>Cost</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+                </thead>
+                <tbody id="records-body"></tbody>
+            </table>
+        </section>
+    </main>
+</div>
+
+<!-- Add / edit vehicle. The name of each input matches the JSON field and the key in a validation error. -->
+<dialog id="vehicle-dialog">
+    <form id="vehicle-form" novalidate>
+        <h2 id="vehicle-form-title"></h2>
+        <p>
+            <label for="vehicle-licensePlate">License plate</label><br>
+            <input id="vehicle-licensePlate" name="licensePlate" maxlength="20">
+            <br><small class="field-error" data-field="licensePlate"></small>
+        </p>
+        <p>
+            <label for="vehicle-brand">Brand</label><br>
+            <input id="vehicle-brand" name="brand" maxlength="50">
+            <br><small class="field-error" data-field="brand"></small>
+        </p>
+        <p>
+            <label for="vehicle-model">Model</label><br>
+            <input id="vehicle-model" name="model" maxlength="50">
+            <br><small class="field-error" data-field="model"></small>
+        </p>
+        <p>
+            <label for="vehicle-yearOfManufacture">Year of manufacture</label><br>
+            <input id="vehicle-yearOfManufacture" name="yearOfManufacture" type="number" min="1886" step="1">
+            <br><small class="field-error" data-field="yearOfManufacture"></small>
+        </p>
+        <p class="form-error" role="alert"></p>
+        <button type="submit">Save</button>
+        <button type="button" class="cancel-button">Cancel</button>
+    </form>
+</dialog>
+
+<!-- Add / edit service record -->
+<dialog id="record-dialog">
+    <form id="record-form" novalidate>
+        <h2 id="record-form-title"></h2>
+        <p>
+            <label for="record-vehicleLicensePlate">Vehicle</label><br>
+            <select id="record-vehicleLicensePlate" name="vehicleLicensePlate"></select>
+            <br><small class="field-error" data-field="vehicleLicensePlate"></small>
+        </p>
+        <p>
+            <label for="record-description">Description</label><br>
+            <input id="record-description" name="description" maxlength="255" size="40">
+            <br><small class="field-error" data-field="description"></small>
+        </p>
+        <p>
+            <label for="record-cost">Cost</label><br>
+            <input id="record-cost" name="cost" type="number" min="0" step="0.01">
+            <br><small class="field-error" data-field="cost"></small>
+        </p>
+        <p>
+            <label for="record-serviceDate">Service date</label><br>
+            <input id="record-serviceDate" name="serviceDate" type="date">
+            <br><small class="field-error" data-field="serviceDate"></small>
+        </p>
+        <p>
+            <label for="record-status">Status</label><br>
+            <select id="record-status" name="status">
+                <option value="PENDING">Pending</option>
+                <option value="IN_PROGRESS">In progress</option>
+                <option value="COMPLETED">Completed</option>
+            </select>
+            <br><small class="field-error" data-field="status"></small>
+        </p>
+        <p class="form-error" role="alert"></p>
+        <button type="submit">Save</button>
+        <button type="button" class="cancel-button">Cancel</button>
+    </form>
+</dialog>
+
+</body>
+</html>
