@@ -1,7 +1,6 @@
 -- This script runs on every startup, so each statement must be re-runnable.
 
 -- Passwords are BCrypt hashes
--- Demo logins: admin / admin123 and user / user123
 MERGE INTO users (username, password, role) KEY(username) VALUES
     ('admin', '$2a$10$nc6jViDSs7EsT7WPNmgYBupRddSqn7JEiUdmhIwvCtN2NPPvozGui', 'ROLE_ADMIN'),
     ('user', '$2a$10$K04xe9FUIlQvWydio5KdFOH6awHrnfPorjtAD8End0gf18nI.1KQS', 'ROLE_USER');
